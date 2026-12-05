@@ -19,6 +19,7 @@ Cache CMake compiler detection and ABI checks across GitHub Actions runs on
 Windows and Linux. Includes a standalone PowerShell script for other CI systems.
 
 Supported platforms: **Windows x64 and Linux x64**, with **PowerShell 7**.
+Other platforms are not currently supported.
 
 ## Why
 
