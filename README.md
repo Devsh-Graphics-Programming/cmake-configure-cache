@@ -8,10 +8,17 @@
   <a href="https://discord.gg/krsBcABm7u"><img src="https://img.shields.io/badge/discord-join-7289DA?logo=discord&amp;logoColor=white" alt="Join our Discord" /></a>
 </p>
 
+<p align="center">
+  <a href="https://github.com/Devsh-Graphics-Programming/cmake-configure-cache/actions/workflows/ci.yml"><img src="https://img.shields.io/badge/Windows-x64-0078D6" alt="Windows x64" /></a>
+  <a href="https://github.com/Devsh-Graphics-Programming/cmake-configure-cache/actions/workflows/ci.yml"><img src="https://img.shields.io/badge/Linux-x64-FCC624?logo=linux&amp;logoColor=black" alt="Linux x64" /></a>
+</p>
+
 # CMake Configure Cache for GitHub Actions
 
 Cache CMake compiler detection and ABI checks across GitHub Actions runs on
 Windows and Linux. Includes a standalone PowerShell script for other CI systems.
+
+Supported platforms: **Windows x64 and Linux x64**, with **PowerShell 7**.
 
 ## Why
 
@@ -78,7 +85,7 @@ $cache = ./configure-cache.ps1 -Key 'my-config' -Tools ninja,cl,link
 ```
 
 Use the returned `Key` and `Paths` with your CI's cache restore/save steps.
-PowerShell 7 is required. Source and build directories default to `.` and
-`build`, with overrides available in both the action and script.
+Source and build directories default to `.` and `build`, with overrides
+available in both the action and script.
 
 Licensed under [Apache 2.0](LICENSE).
