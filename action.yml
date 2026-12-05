@@ -1,5 +1,5 @@
-name: Cache CMake configure
-description: Restore CMake configuration metadata
+name: CMake Configure Cache
+description: Speed up CMake configuration by reusing compiler detection results on Windows and Linux.
 branding:
   icon: zap
   color: green
