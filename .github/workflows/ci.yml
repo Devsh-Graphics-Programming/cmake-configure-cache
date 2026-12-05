@@ -1,0 +1,45 @@
+name: CI
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  build:
+    name: ${{ matrix.os }} / ${{ matrix.cache && 'cache' || 'no cache' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+        cache: [false, true]
+    runs-on: ${{ matrix.os }}
+    env:
+      CXX: ${{ matrix.os == 'windows-latest' && 'cl' || 'g++' }}
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: ilammy/msvc-dev-cmd@v1
+        if: runner.os == 'Windows'
+      - uses: ./
+        id: cache
+        if: matrix.cache
+        with:
+          source-dir: example
+          key: ninja-multi-${{ hashFiles('example/CMakeLists.txt', 'action.yml', 'configure-cache.ps1') }}
+          tools: |
+            ninja
+            ${{ env.CXX }}
+            ${{ runner.os == 'Windows' && 'link' || 'ld' }}
+      - name: Configure
+        env:
+          CACHE_STATUS: ${{ !matrix.cache && 'off' || steps.cache.outputs.cache-hit == 'true' && 'hit' || 'miss' }}
+        run: |
+          $timer = [Diagnostics.Stopwatch]::StartNew()
+          cmake -S example -B build -G "Ninja Multi-Config"
+          $code = $LASTEXITCODE
+          $result = "$env:RUNNER_OS | cache: $env:CACHE_STATUS | configure: $($timer.Elapsed.TotalSeconds.ToString('F3')) s"
+          $result
+          $result >> $env:GITHUB_STEP_SUMMARY
+          exit $code
+      - run: cmake --build build --config Release
+      - run: ctest --test-dir build -C Release --output-on-failure --no-tests=error

@@ -1,0 +1,38 @@
+name: Cache CMake configure
+description: Restore CMake configuration metadata
+inputs:
+  key:
+    description: Configuration identity including options and CMake file hashes
+    required: true
+  tools:
+    description: Compiler and build executables, one per line
+    required: true
+  source-dir:
+    description: Source directory
+    default: .
+  build-dir:
+    description: Build directory
+    default: build
+outputs:
+  cache-hit:
+    description: Whether an exact cache entry was restored
+    value: ${{ steps.cache.outputs.cache-hit }}
+runs:
+  using: composite
+  steps:
+    - id: metadata
+      shell: pwsh
+      env:
+        CACHE_KEY: ${{ inputs.key }}
+        CACHE_TOOLS: ${{ inputs.tools }}
+        CACHE_SOURCE: ${{ inputs.source-dir }}
+        CACHE_BUILD: ${{ inputs.build-dir }}
+        ACTION_DIR: ${{ github.action_path }}
+      run: |
+        $cache = & "$env:ACTION_DIR/configure-cache.ps1" -Key $env:CACHE_KEY -Tools ($env:CACHE_TOOLS -split '\r?\n' | Where-Object { $_.Trim() }) -SourceDir $env:CACHE_SOURCE -BuildDir $env:CACHE_BUILD
+        (@("key=$($cache.Key)", 'paths<<EOF') + $cache.Paths + 'EOF') >> $env:GITHUB_OUTPUT
+    - uses: actions/cache@v6.1.0
+      id: cache
+      with:
+        path: ${{ steps.metadata.outputs.paths }}
+        key: ${{ steps.metadata.outputs.key }}
