@@ -48,7 +48,13 @@ Full job times include cache overhead:
 | Windows ([cold](https://github.com/Devsh-Graphics-Programming/GpuZen5/actions/runs/47544080715/job/145750742207), [hit](https://github.com/Devsh-Graphics-Programming/GpuZen5/actions/runs/47544080715/job/145751094711)) | 10.5 → 0.5 s | **21×** | 51 → 34 s |
 | Linux ([cold](https://github.com/Devsh-Graphics-Programming/cmake-configure-cache/actions/runs/47543863398/job/145747962472), [hit](https://github.com/Devsh-Graphics-Programming/cmake-configure-cache/actions/runs/47543863398/job/145747962510)) | 4.353 → 0.035 s | **124×** | 26 → 9 s |
 
-Across ten CI comparisons in this repo, median configure time dropped from
+The **Visual Studio generator** benefits especially when cold compiler probes
+through MSBuild are slow. In our [GPU Zen CI](https://github.com/Devsh-Graphics-Programming/GpuZen5/actions/runs/47554331279),
+configure times across all four VS 2026 variants went from **9–16.6 s cold**
+to **0.5–0.6 s cached**, a **15–33× speedup**.
+
+Across ten CI comparisons in this repo using **Ninja Multi-Config**, median
+configure time dropped from
 **8.25 to 0.51 s on Windows** and **1.49 to 0.19 s on Linux**.
 Cache hits were faster in every comparison on both platforms.
 
