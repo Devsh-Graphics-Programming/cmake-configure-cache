@@ -1,27 +1,47 @@
-# CMake Configure Cache
+# CMake Configure Cache for GitHub Actions
 
-Cache CMake's compiler detection results across CI runs.
+Cache CMake compiler detection and ABI checks across GitHub Actions runs on
+Windows and Linux. Includes a standalone PowerShell script for other CI systems.
 
 ## Why
 
-Even a tiny project can take **40 seconds** to configure on a fresh Windows
-runner. Reports include [minutes configuring MSVC](https://github.com/actions/runner-images/issues/87)
-and [slow first compilations](https://github.com/actions/runner-images/issues/14096).
-We've seen the project itself configure in **milliseconds** once toolchain
-initialization is out of the way.
+Fresh runners repeat compiler detection on every build. This can take
+[minutes with MSVC](https://github.com/actions/runner-images/issues/87), with
+[slow first compilations](https://github.com/actions/runner-images/issues/14096)
+still being reported. We've seen the project itself configure in
+**milliseconds** once the toolchain is ready.
 
-CMake allows pre-seeding checks and overriding internal compiler state, but
-that means supplying and maintaining the right results yourself. Instead,
-**cache the metadata from a successful configure** and let CMake reuse its
-own results when the toolchain and configuration match.
+CMake lets you supply check results and override internal compiler state, but
+keeping those values correct is fragile. A simpler approach is to **save the
+metadata after a successful configure** and restore it when the toolchain and
+configuration match.
 
-The main motivation is Windows, with Linux supported too. Metadata was around
-**80–210 KB** in our checks. The [CI matrix](.github/workflows/ci.yml) compares
-configure times with and without caching on both systems and reports cache hits.
+We built this for Windows CI and tested it on Linux too. The metadata was
+around **80–210 KB** in our checks. The [CI matrix](.github/workflows/ci.yml)
+compares both systems with and without caching.
+
+## Is it worth it?
+
+Our best results so far, from cold configure to cache hit.
+Full job times include cache overhead:
+
+| Platform | Configure | Speedup | Full job |
+| --- | --- | --- | --- |
+| Windows ([cold](https://github.com/Devsh-Graphics-Programming/GpuZen5/actions/runs/47544080715/job/145750742207), [hit](https://github.com/Devsh-Graphics-Programming/GpuZen5/actions/runs/47544080715/job/145751094711)) | 10.5 → 0.5 s | **21×** | 51 → 34 s |
+| Linux ([cold](https://github.com/Devsh-Graphics-Programming/cmake-configure-cache/actions/runs/47543863398/job/145747962472), [hit](https://github.com/Devsh-Graphics-Programming/cmake-configure-cache/actions/runs/47543863398/job/145747962510)) | 4.353 → 0.035 s | **124×** | 26 → 9 s |
+
+Across ten CI comparisons in this repo, median configure time dropped from
+**8.25 to 0.51 s on Windows** and **1.49 to 0.19 s on Linux**.
+Cache hits were faster in every comparison on both platforms.
+
+Even a few seconds saved per job can be worthwhile, especially across a build
+matrix or frequent CI runs. We've also seen cold MSVC setup take
+around **40 s** on a runner. Reusing the detection results avoids repeating
+those probes when compiler startup is slow.
 
 ## GitHub Actions
 
-After compiler setup:
+Set up the compiler, then add:
 
 ```yaml
 - uses: Devsh-Graphics-Programming/cmake-configure-cache@v1
@@ -35,10 +55,11 @@ After compiler setup:
 - run: cmake --build build --config Release
 ```
 
-Caches only `CMakeCache.txt` and versioned compiler metadata.
-Tool binaries, paths and compiler environment are fingerprinted automatically.
-Include configure options, dependency identities and toolchain files in `key`,
-and list real executables in `tools`. Only exact cache matches are restored.
+The action caches `CMakeCache.txt` and versioned compiler metadata.
+Its key already covers tool binaries, paths and the compiler environment.
+Add your configure options, dependency versions and toolchain files to `key`.
+List the actual compiler, linker and build tool in `tools`. Only exact matches
+are restored.
 
 ## Other CI
 
@@ -46,6 +67,6 @@ and list real executables in `tools`. Only exact cache matches are restored.
 $cache = ./configure-cache.ps1 -Key 'my-config' -Tools ninja,cl,link
 ```
 
-The script returns `Key` and `Paths` for the CI's cache restore/save mechanism.
-Requires PowerShell 7. Source/build directories default to `.`/`build`,
-with overrides available through action inputs or script parameters.
+Use the returned `Key` and `Paths` with your CI's cache restore/save steps.
+PowerShell 7 is required. Source and build directories default to `.` and
+`build`, with overrides available in both the action and script.
