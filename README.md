@@ -70,3 +70,5 @@ $cache = ./configure-cache.ps1 -Key 'my-config' -Tools ninja,cl,link
 Use the returned `Key` and `Paths` with your CI's cache restore/save steps.
 PowerShell 7 is required. Source and build directories default to `.` and
 `build`, with overrides available in both the action and script.
+
+Licensed under [Apache 2.0](LICENSE).
